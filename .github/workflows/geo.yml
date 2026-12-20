@@ -1,0 +1,24 @@
+name: GeoNames 320000 places
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - build-geo.py
+      - .github/workflows/geo.yml
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch official GeoNames dataset
+        run: curl --fail --location --retry 2 --max-time 420 https://download.geonames.org/export/dump/allCountries.zip -o /tmp/allCountries.zip
+      - name: Build and verify 320000 place records
+        run: python3 build-geo.py /tmp/allCountries.zip geo-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geonames-320000
+          path: geo-output/*.json
+          retention-days: 1
