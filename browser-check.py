@@ -34,7 +34,7 @@ with sync_playwright() as p:
     page.select_option('#homeCountry','BG');page.select_option('#homeRegion','BG-03');page.select_option('#wanted','DE')
     page.fill('[name=alias]','Demo Pilot');page.fill('#homeForm [name=from]','2027-01-02');page.fill('#homeForm [name=to]','2027-01-06');page.check('[name=consent]')
     page.click('#homeForm button[type=submit]');assert 'Demo Pilot' in page.locator('#myDraft').inner_text()
-    assert 'Berlin' in page.locator('#match').inner_text()
+    assert 'Берлин' in page.locator('#match').inner_text()
     page.locator('#match button').click();page.fill('#requestForm [name=message]','Demo test message');page.click('#requestForm button:first-of-type')
     assert 'Demo test message' in page.locator('#messages').inner_text()
     page.locator('#ratingForm button').click();assert '5/5' in page.locator('#ratingStatus').inner_text()

@@ -45,8 +45,30 @@ ko:'불가리아에서 세계로, 일시적이고 상호적인 주택 교환 장
 hi:'बुल्गारिया से दुनिया तक अस्थायी, पारस्परिक घर की अदला-बदली के स्थान खोजें।|प्रोफ़ाइल, अनुरोध और समीक्षाएँ स्थानीय मसौदे हैं; वास्तविक बुकिंग या संदेश नहीं भेजे जाते।|देश, क्षेत्र और प्रशासनिक इकाइयाँ खोजें; सूची में होना घर उपलब्ध होने का संकेत नहीं है।|सांकेतिक विश्व मानचित्र: देश के अनुमानित बिंदु, घर के पते नहीं। फ़िल्टर करने के लिए बिंदु चुनें।|काल्पनिक परीक्षण उदाहरण। ये घर बुक नहीं किए जा सकते।|उपनाम, व्यापक क्षेत्र और तारीखें इस्तेमाल करें। मसौदा इस डिवाइस पर रहता है।|पते, पहचान संख्या, फ़ोन या अन्य निजी जानकारी दर्ज न करें।|मुझे घर देने की अनुमति है और अदला-बदली से पहले लागू नियम जाँचूँगा।|वास्तविक अदला-बदली से पहले दोनों पक्षों, अनुमति, बीमा, स्थानीय नियम और रद्द करने की शर्तें जाँचें।|वास्तविक खाते, सुरक्षित संदेश, सत्यापन, संचालन और अंक के लिए अलग समीक्षा के बाद लॉन्च आवश्यक है।|ivyord के साथ यात्रा की योजना बनाएँ। यहाँ भुगतान या संबद्ध ट्रैकिंग नहीं है।',
 id:'Temukan tempat untuk pertukaran rumah sementara dan timbal balik, dari Bulgaria hingga seluruh dunia.|Profil, permintaan, dan ulasan adalah draf lokal; tidak ada pemesanan atau pesan nyata yang dikirim.|Jelajahi negara, teritori, dan wilayah administratif; pencantuman tidak berarti ada rumah yang tersedia.|Peta dunia skematis dengan titik referensi negara, bukan alamat rumah. Pilih titik untuk menyaring.|Contoh fiktif untuk pengujian. Rumah ini tidak dapat dipesan.|Gunakan nama panggilan, wilayah umum, dan tanggal. Draf tetap di perangkat ini.|Jangan masukkan alamat, nomor identitas, telepon, atau informasi pribadi lainnya.|Saya memiliki izin untuk menawarkan rumah dan akan memeriksa aturan yang berlaku sebelum pertukaran.|Sebelum pertukaran nyata, periksa kedua pihak, izin, asuransi, aturan setempat, dan ketentuan pembatalan.|Akun nyata, pesan aman, verifikasi, moderasi, dan poin memerlukan peluncuran terpisah setelah peninjauan.|Rencanakan perjalanan dengan ivyord. Tidak ada pembayaran atau pelacakan afiliasi di sini.'
 };
+const interest={
+en:['Join the pilot','Open an email draft to express interest. Do not send addresses or documents.'],
+bg:['Участвай в пилота','Отвори чернова на имейл, за да заявиш интерес. Не изпращай адреси или документи.'],
+de:['Am Pilotprojekt teilnehmen','E-Mail-Entwurf öffnen und Interesse bekunden. Keine Adressen oder Dokumente senden.'],
+fr:['Participer au pilote','Ouvrez un brouillon d’e-mail pour manifester votre intérêt. N’envoyez ni adresses ni documents.'],
+es:['Participar en el piloto','Abre un borrador de correo para expresar interés. No envíes direcciones ni documentos.'],
+it:['Partecipa al progetto pilota','Apri una bozza email per manifestare interesse. Non inviare indirizzi o documenti.'],
+pt:['Participar no piloto','Abra um rascunho de email para mostrar interesse. Não envie moradas nem documentos.'],
+nl:['Doe mee aan de pilot','Open een e-mailconcept om interesse te tonen. Stuur geen adressen of documenten.'],
+pl:['Dołącz do pilotażu','Otwórz szkic e-maila, aby zgłosić zainteresowanie. Nie wysyłaj adresów ani dokumentów.'],
+ro:['Participă la pilot','Deschide o schiță de e-mail pentru a-ți exprima interesul. Nu trimite adrese sau acte.'],
+el:['Συμμετοχή στο πιλοτικό','Ανοίξτε προσχέδιο email για εκδήλωση ενδιαφέροντος. Μην στείλετε διευθύνσεις ή έγγραφα.'],
+tr:['Pilota katıl','İlgi belirtmek için e-posta taslağı aç. Adres veya belge gönderme.'],
+uk:['Долучитися до пілоту','Відкрийте чернетку листа, щоб висловити інтерес. Не надсилайте адреси чи документи.'],
+ru:['Участвовать в пилоте','Откройте черновик письма, чтобы выразить интерес. Не отправляйте адреса или документы.'],
+ar:['شارك في التجربة','افتح مسودة بريد لإبداء الاهتمام. لا ترسل عناوين أو مستندات.'],
+zh:['加入试点','打开电子邮件草稿以表达兴趣。请勿发送地址或证件。'],
+ja:['試験プログラムに参加','メールの下書きを開いて関心を伝えます。住所や書類を送らないでください。'],
+ko:['시범 프로그램 참여','이메일 초안을 열어 관심을 표시하세요. 주소나 문서를 보내지 마세요.'],
+hi:['पायलट में शामिल हों','रुचि जताने के लिए ईमेल मसौदा खोलें। पते या दस्तावेज़ न भेजें।'],
+id:['Ikuti uji coba','Buka draf email untuk menyatakan minat. Jangan kirim alamat atau dokumen.']
+};
 export const translations=Object.fromEntries(Object.keys(languages).map(l=>{
  const a=rows[l].split('|'), b=long[l].split('|');
  if(a.length!==keys.length||b.length!==longKeys.length)throw Error(l+' '+a.length+'/'+keys.length+' '+b.length+'/'+longKeys.length);
- return [l,Object.fromEntries([...keys.map((k,i)=>[k,a[i]]),...longKeys.map((k,i)=>[k,b[i]])])];
+ return [l,Object.fromEntries([...keys.map((k,i)=>[k,a[i]]),...longKeys.map((k,i)=>[k,b[i]]),['interest',interest[l][0]],['interestNote',interest[l][1]]])];
 }));
