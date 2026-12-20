@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {homeswapApi} from './market-api.js';
+const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+readFileSync('schema.sql','utf8'));
+class D1 {prepare(sql){let args=[];const s=db.prepare(sql);return {bind(...v){args=v;return this},first(){return Promise.resolve(s.get(...args)||null)},all(){return Promise.resolve({results:s.all(...args)})},run(){return Promise.resolve({meta:s.run(...args)})}}}async batch(list){db.exec('BEGIN');try{const results=[];for(const s of list)results.push(await s.run());db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}}
+const env={HOMESWAP_DB:new D1()};
+const call=async(path,method='GET',b,session='',origin='https://ivyord.com')=>{let headers={'Origin':origin,'CF-Connecting-IP':'test-ip','Content-Type':'application/json'};if(session)headers.Cookie=session;const r=await homeswapApi(new Request('https://ivyord.com/homeswap/api'+path,{method,headers,body:b===undefined?undefined:JSON.stringify(b)}),env);return{status:r.status,data:await r.json(),cookie:r.headers.get('Set-Cookie')?.split(';')[0],headers:r.headers}};
+const sample={title:'Garden Apartment',country:'BG',city:'Varna',kind:'apartment',guests:3,bedrooms:2,from:'2028-01-01',to:'2029-01-01',description:'Comfortable apartment by the park.',wants:'DE',permission:true,photos:[]};
+test('real two-user lifecycle and authorization',async()=>{
+ const health=await call('/health');assert.equal(health.status,200);
+ const a=await call('/register','POST',{handle:'alice_test',name:'Alice Test',adult:true,accept:true});assert.equal(a.status,201);assert.match(a.data.accessKey,/^[a-f0-9]{64}$/);assert.match(a.headers.get('Set-Cookie'),/HttpOnly; SameSite=Strict/);
+ const b=await call('/register','POST',{handle:'bob_test',name:'Bob Test',adult:true,accept:true});assert.equal(b.status,201);
+ const c=await call('/register','POST',{handle:'carol_test',name:'Carol Test',adult:true,accept:true});assert.equal(c.status,201);
+ assert.equal((await call('/me','GET',undefined,a.cookie)).data.user.handle,'alice_test');
+ assert.equal((await call('/listings','POST',sample)).status,401);
+ assert.equal((await call('/listings','POST',sample,a.cookie,'https://evil.example')).status,403);
+ assert.equal((await call('/listings','POST',{...sample,description:'Call +359 123456789'},a.cookie)).status,400);
+ let l=await call('/listings','POST',sample,a.cookie);assert.equal(l.status,201,JSON.stringify(l));const lid=l.data.id;
+ let publicPage=await call('/listings?country=BG&guests=2');assert.equal(publicPage.data.listings.length,1);assert.equal(publicPage.data.listings[0].host,'Alice Test');assert.ok(!JSON.stringify(publicPage.data).includes('key_hash'));
+ assert.equal((await call('/listings/'+lid,'PATCH',{action:'pause'},b.cookie)).status,404);
+ let request=await call('/threads','POST',{listing:lid,from:'2028-02-01',to:'2028-02-06',message:'Would you like an exchange?'},b.cookie);assert.equal(request.status,201,JSON.stringify(request));const tid=request.data.id;
+ assert.equal((await call('/threads/'+tid,'GET',undefined,c.cookie)).status,404);
+ assert.equal((await call('/threads/'+tid,'POST',{action:'accept'},b.cookie)).status,403);
+ assert.equal((await call('/threads/'+tid,'POST',{action:'accept'},a.cookie)).status,200);
+ assert.equal((await call('/threads/'+tid,'POST',{message:'Thank you for confirming'},a.cookie)).status,201);
+ let thread=await call('/threads/'+tid,'GET',undefined,b.cookie);assert.equal(thread.data.thread.state,'accepted');assert.equal(thread.data.messages.length,2);
+ assert.equal((await call('/reports','POST',{listing:lid,reason:'Test moderation report'},b.cookie)).status,200);
+ assert.equal((await call('/listings/'+lid,'PATCH',{action:'pause'},a.cookie)).status,200);
+ assert.equal((await call('/listings?country=BG')).data.listings.length,0);
+ assert.equal((await call('/listings/'+lid,'PATCH',{action:'activate'},a.cookie)).status,200);
+ assert.equal((await call('/logout','POST',{},a.cookie)).status,200);assert.equal((await call('/me','GET',undefined,a.cookie)).data.user,null);
+ const login=await call('/login','POST',{handle:'alice_test',key:a.data.accessKey});assert.equal(login.status,200);
+ assert.equal((await call('/account','DELETE',{confirm:'DELETE'},login.cookie)).status,200);
+ assert.equal((await call('/me','GET',undefined,login.cookie)).data.user,null);assert.equal((await call('/listings')).data.listings.length,0);assert.equal((await call('/threads')).status,401);
+});
+test('market interface contains complete 20-language translations',async()=>{const {validateMarket,market}=await import('./market-i18n.js');assert.equal(Object.keys(market).length,20);assert.deepEqual(validateMarket(),[])});

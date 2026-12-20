@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS hs_users (id TEXT PRIMARY KEY, handle TEXT NOT NULL UNIQUE, name TEXT NOT NULL, key_hash TEXT NOT NULL, created INTEGER NOT NULL, disabled INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS hs_sessions (token_hash TEXT PRIMARY KEY, uid TEXT NOT NULL REFERENCES hs_users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS hs_sessions_uid ON hs_sessions(uid);
+CREATE TABLE IF NOT EXISTS hs_listings (id TEXT PRIMARY KEY, uid TEXT NOT NULL REFERENCES hs_users(id) ON DELETE CASCADE, title TEXT NOT NULL, country TEXT NOT NULL, city TEXT NOT NULL, kind TEXT NOT NULL, guests INTEGER NOT NULL, bedrooms INTEGER NOT NULL, from_date TEXT NOT NULL, to_date TEXT NOT NULL, wants TEXT NOT NULL, description TEXT NOT NULL, photo_count INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active', created INTEGER NOT NULL, updated INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS hs_listing_search ON hs_listings(status,country,updated);
+CREATE INDEX IF NOT EXISTS hs_listing_owner ON hs_listings(uid);
+CREATE TABLE IF NOT EXISTS hs_photos (listing_id TEXT NOT NULL REFERENCES hs_listings(id) ON DELETE CASCADE, slot INTEGER NOT NULL, jpeg TEXT NOT NULL, PRIMARY KEY(listing_id,slot));
+CREATE TABLE IF NOT EXISTS hs_threads (id TEXT PRIMARY KEY, listing_id TEXT NOT NULL REFERENCES hs_listings(id) ON DELETE CASCADE, requester TEXT NOT NULL REFERENCES hs_users(id) ON DELETE CASCADE, owner TEXT NOT NULL REFERENCES hs_users(id) ON DELETE CASCADE, from_date TEXT NOT NULL, to_date TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'requested', created INTEGER NOT NULL, UNIQUE(listing_id,requester,from_date,to_date));
+CREATE INDEX IF NOT EXISTS hs_threads_requester ON hs_threads(requester,created);
+CREATE INDEX IF NOT EXISTS hs_threads_owner ON hs_threads(owner,created);
+CREATE TABLE IF NOT EXISTS hs_messages (id TEXT PRIMARY KEY, tid TEXT NOT NULL REFERENCES hs_threads(id) ON DELETE CASCADE, sender TEXT NOT NULL REFERENCES hs_users(id) ON DELETE CASCADE, body TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS hs_messages_thread ON hs_messages(tid,created);
+CREATE TABLE IF NOT EXISTS hs_reports (id TEXT PRIMARY KEY, reporter TEXT NOT NULL REFERENCES hs_users(id) ON DELETE CASCADE, listing_id TEXT NOT NULL REFERENCES hs_listings(id) ON DELETE CASCADE, reason TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', UNIQUE(reporter,listing_id));
+CREATE TABLE IF NOT EXISTS hs_buckets (key TEXT PRIMARY KEY, n INTEGER NOT NULL, expires INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS hs_buckets_expiry ON hs_buckets(expires);
