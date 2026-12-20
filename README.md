@@ -44,3 +44,7 @@ Code and original UI are MIT (LICENSE). The geographic catalog retains its separ
 
 ## Website integration
 The app is served at ivyord.com/homeswap/ through the existing Worker with a scoped static-asset proxy and localized navigation on the main website. It links back to existing ivyord Travel, eSIM and Open Travel and accepts a ?lang= locale query. The separate `integration.md` provides the exact website link/menu integration without touching existing services. Publish the link only once the demo works.
+
+## v1.2 release candidate
+
+See [V1.2.md](V1.2.md) for managed email authentication, password recovery, one profile picture, incident cases, draft exchange agreement, AI readiness and verification launch gates.

@@ -36,3 +36,59 @@ test('real two-user lifecycle and authorization',async()=>{
  assert.equal((await call('/me','GET',undefined,login.cookie)).data.user,null);assert.equal((await call('/listings')).data.listings.length,0);assert.equal((await call('/threads')).status,401);
 });
 test('market interface contains complete 20-language translations',async()=>{const {validateMarket,market}=await import('./market-i18n.js');assert.equal(Object.keys(market).length,20);assert.deepEqual(validateMarket(),[])});
+test('email registration, verified sign-in, generic reset, profile, agreements, incidents and safety',async()=>{
+ const originalFetch=globalThis.fetch,requests=[],users=new Map(),sessionMap=new Map();let sequence=0;
+ globalThis.fetch=async (url,opt)=>{
+  assert.match(String(url),/^https:\/\/identitytoolkit\.googleapis\.com\/v1\/accounts:/);
+  const op=String(url).split('accounts:')[1].split('?')[0],b=JSON.parse(opt.body);requests.push({op,b:{...b,password:b.password?'[redacted]':undefined}});
+  const ok=x=>new Response(JSON.stringify(x),{status:200}),error=()=>new Response(JSON.stringify({error:{message:'INVALID_LOGIN_CREDENTIALS'}}),{status:400});
+  const issue=user=>{const token='test-token-'+(++sequence);sessionMap.set(token,user);return{idToken:token,localId:user.localId}};
+  if(op==='signUp'){if(users.has(b.email))return error();let u={email:b.email,password:b.password,emailVerified:false,localId:'mock-provider-'+(++sequence)};users.set(b.email,u);return ok(issue(u))}
+  if(op==='signInWithPassword'){let u=users.get(b.email);return u?.password===b.password?ok(issue(u)):error()}
+  if(op==='update'){let u=sessionMap.get(b.idToken);if(!u)return error();u.displayName=b.displayName;return ok(issue(u))}
+  if(op==='lookup'){let u=sessionMap.get(b.idToken);if(!u)return error();return ok({users:[{localId:u.localId,emailVerified:u.emailVerified,displayName:u.displayName}]})}
+  if(op==='sendOobCode'){return b.requestType==='VERIFY_EMAIL'?sessionMap.has(b.idToken)?ok({email:sessionMap.get(b.idToken).email}):error():users.has(b.email)?ok({email:b.email}):error()}
+  if(op==='delete'){const u=sessionMap.get(b.idToken);if(!u)return error();users.delete(u.email);return ok({})}
+  return error();
+ };
+ env.HOMESWAP_FIREBASE_KEY='mock-key';
+ try{
+  const aEmail='test-owner@example.test',bEmail='test-guest@example.test',pwd='Unique-Test-Password-1';
+  const reg=async(email,name)=>call('/email-register','POST',{email,password:pwd,name,adult:true,accept:true});
+  assert.equal((await reg(aEmail,'Owner Example')).status,202);
+  assert.equal((await reg(bEmail,'Guest Example')).status,202);
+  assert.equal(requests.filter(x=>x.op==='sendOobCode'&&x.b.requestType==='VERIFY_EMAIL').length,2);
+  assert.equal((await call('/email-login','POST',{email:aEmail,password:pwd})).status,403);
+  const reset=await call('/forgot-password','POST',{email:aEmail}),unknown=await call('/forgot-password','POST',{email:'unknown@example.test'});assert.equal(reset.status,202);assert.deepEqual(reset.data,unknown.data);
+  users.get(aEmail).emailVerified=true;users.get(bEmail).emailVerified=true;
+  const a=await call('/email-login','POST',{email:aEmail,password:pwd}),b=await call('/email-login','POST',{email:bEmail,password:pwd});assert.equal(a.status,200);assert.equal(b.status,200);assert.equal(a.data.user.authMode,'email');assert.match(a.headers.get('Set-Cookie'),/Max-Age=3600/);
+  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM hs_users').all()).includes(aEmail));assert.ok(!JSON.stringify(db.prepare('SELECT * FROM hs_users').all()).includes(pwd));
+  assert.equal((await call('/register','POST',{handle:'new_legacy',name:'Legacy',adult:true,accept:true})).status,403);
+  assert.equal((await call('/profile','PATCH',{name:'Updated Owner'},a.cookie)).status,200);
+  assert.equal((await call('/profile','GET',undefined,a.cookie)).data.name,'Updated Owner');
+  assert.equal((await call('/verification-request','POST',{consent:true,selfie:'not allowed'},a.cookie)).status,400);
+  const verify=await call('/verification-request','POST',{consent:true},a.cookie);assert.equal(verify.data.selfieReady,false);
+  assert.equal((await call('/profile','GET',undefined,a.cookie)).data.verification,'requested');
+  const ad=await call('/listings','POST',sample,a.cookie);assert.equal(ad.status,201);
+  const th=await call('/threads','POST',{listing:ad.data.id,from:'2028-04-01',to:'2028-04-08',message:'Request to exchange'},b.cookie);assert.equal(th.status,201);const tid=th.data.id;
+  assert.equal((await call('/threads/'+tid,'POST',{action:'accept'},a.cookie)).status,200);
+  const terms={action:'propose',termsVersion:'2026-12-20-draft-v1',checkout:'11:00',timezone:'Europe/Sofia',inventory:'Inventory agreed',rules:'No smoking inside',consent:true};
+  assert.equal((await call('/agreements/'+tid,'POST',terms,b.cookie)).status,403);
+  assert.equal((await call('/agreements/'+tid,'POST',terms,a.cookie)).status,201);
+  assert.equal((await call('/agreements/'+tid,'GET',undefined,b.cookie)).data.agreement.version,1);
+  assert.equal((await call('/agreements/'+tid,'POST',{...terms,checkout:'12:00'},a.cookie)).data.version,2);
+  assert.equal((await call('/agreements/'+tid,'POST',{action:'accept',termsVersion:terms.termsVersion,version:1,consent:true},b.cookie)).status,409);
+  assert.equal((await call('/agreements/'+tid,'POST',{action:'accept',termsVersion:terms.termsVersion,version:2,consent:true},b.cookie)).status,200);
+  assert.equal((await call('/agreements/'+tid,'POST',terms,a.cookie)).status,409);
+  assert.equal((await call('/listings/'+ad.data.id,'DELETE',{},a.cookie)).status,409);
+  const c=await call('/cases','POST',{thread:tid,category:'damage',description:'The sofa was damaged during the exchange.',consent:true},b.cookie);assert.equal(c.status,201);
+  assert.equal((await call('/cases','GET',undefined,b.cookie)).data.cases[0].id,c.data.id);
+  assert.equal((await call('/cases','GET',undefined,a.cookie)).data.cases.length,0);
+  env.HOMESWAP_AI={run:async()=>({response:'Mock assistant answer'})};
+  const urgent=await call('/assistant','POST',{question:'Има опасност, какво да правя?',lang:'bg',aiConsent:true});assert.equal(urgent.data.source,'guide');assert.equal(urgent.data.escalate,true);
+  const guide=await call('/assistant','POST',{question:'Как да се регистрирам?',lang:'bg',aiConsent:false});assert.equal(guide.data.source,'guide');
+  const ai=await call('/assistant','POST',{question:'How do I register?',lang:'en',aiConsent:true});assert.equal(ai.data.source,'ai');
+  assert.equal((await call('/assistant','POST',{question:'My email is test@example.test',lang:'en',aiConsent:true})).status,400);
+ }finally{globalThis.fetch=originalFetch;delete env.HOMESWAP_FIREBASE_KEY;delete env.HOMESWAP_AI}
+});
+test('trust translation keys and eight community clauses',async()=>{const {validateTrust,rules}=await import('./trust-i18n.js');assert.deepEqual(validateTrust(),[]);assert.equal(rules.en.length,8);assert.equal(rules.bg.length,8)});
