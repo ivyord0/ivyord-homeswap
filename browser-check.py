@@ -19,9 +19,9 @@ with sync_playwright() as p:
     assert page.locator('#language option').count()==20
     for width in [320,360,375,390,414,768,820,1024,1440]:
         page.set_viewport_size({'width':width,'height':900})
-        for lang in ['en','bg','de','ar','zh','hi']:
+        for lang in ['en','bg','de','fr','es','it','pt','nl','pl','ro','el','tr','uk','ru','ar','zh','ja','ko','hi','id']:
             page.select_option('#language',lang)
-            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(width,lang)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(width,lang,page.evaluate('Array.from(document.querySelectorAll("body *")).filter(e=>e.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(e).position!=="absolute").map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().right]).slice(0,20)'))
     for lang in ['en','bg','de','fr','es','it','pt','nl','pl','ro','el','tr','uk','ru','ar','zh','ja','ko','hi','id']:
         page.select_option('#language',lang)
         assert page.locator('h1').inner_text().strip()
@@ -46,6 +46,6 @@ with sync_playwright() as p:
     page.screenshot(path='/tmp/homeswap-desktop.png',full_page=False)
     page.set_viewport_size({'width':390,'height':844});page.screenshot(path='/tmp/homeswap-mobile.png',full_page=False)
     assert not errors,errors
-    print('PASS: 54 width/language checks; 20 languages; filter, favorites, map, reciprocal match, messages, rating, offline reload and local persistence.')
+    print('PASS: 180 width/language checks; 20 languages; filter, favorites, map, reciprocal match, messages, rating, offline reload and local persistence.')
     browser.close()
 server.shutdown()
