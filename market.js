@@ -1,17 +1,18 @@
-import {languages,tr} from './market-i18n.js?v=1.1.0';
+import {languages,tr} from './market-i18n.js?v=1.1.1';
+import {translations as base} from './i18n.js?v=1.1.0';
 const $=id=>document.getElementById(id);
 const tag=(name,text,cls)=>{let e=document.createElement(name);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(label,fn,cls='btn secondary')=>{let b=tag('button',label,cls);b.type='button';b.onclick=fn;return b};
 const languagesList=Object.keys(languages);
 let lang=new URLSearchParams(location.search).get('lang')||navigator.language?.split('-')[0]||'en';if(!languages[lang])lang='en';
-const t=k=>tr(lang,k),liveHost=['ivyord.com','www.ivyord.com','localhost','127.0.0.1'].includes(location.hostname),API='/homeswap/api';
+const t=k=>tr(lang,k),bt=k=>base[lang]?.[k]??base.en[k]??k,liveHost=['ivyord.com','www.ivyord.com','localhost','127.0.0.1'].includes(location.hostname),API='/homeswap/api';
 let me=null,online=false,list=[],mine=[],threads=[],currentThread=null,offset=0,more=false,requestTarget=null,reportTarget=null,countries=[],geo=null;
 const shards=new Map();
 const fmt=n=>Intl.NumberFormat(lang).format(n);
 function countryName(c){try{return new Intl.DisplayNames([lang],{type:'region'}).of(c)||c}catch{return c}}
 function opt(v,label){let x=tag('option',label);x.value=v;return x}
 const status=(f,key,ok=false)=>{let p=f.querySelector('.status');if(p){p.textContent=t(key);p.className='status '+(ok?'ok':'error')}};
-function setLang(v){lang=languages[v]?v:'en';document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('marketLanguage').value=lang;document.querySelectorAll('[data-m],[data-i]').forEach(e=>e.textContent=t(e.dataset.m||e.dataset.i));document.querySelectorAll('[data-mph]').forEach(e=>e.placeholder=t(e.dataset.mph));for(const id of ['findCountry','homeCountry','wants']){let el=$(id),old=el.value;el.replaceChildren();if(id!=='homeCountry')el.append(opt('',t('all')));[...countries].sort((a,b)=>countryName(a).localeCompare(countryName(b),lang)).forEach(c=>el.append(opt(c,countryName(c))));if(old&&countries.includes(old))el.value=old;else if(id==='homeCountry')el.value='BG'}
+function setLang(v){lang=languages[v]?v:'en';document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('marketLanguage').value=lang;document.querySelectorAll('[data-m],[data-i]').forEach(e=>e.textContent=e.dataset.m?t(e.dataset.m):bt(e.dataset.i));document.querySelectorAll('[data-mph]').forEach(e=>e.placeholder=t(e.dataset.mph));for(const id of ['findCountry','homeCountry','wants']){let el=$(id),old=el.value;el.replaceChildren();if(id!=='homeCountry')el.append(opt('',t('all')));[...countries].sort((a,b)=>countryName(a).localeCompare(countryName(b),lang)).forEach(c=>el.append(opt(c,countryName(c))));if(old&&countries.includes(old))el.value=old;else if(id==='homeCountry')el.value='BG'}
  $('planner').href='index.html?lang='+lang;
  $('health').textContent=t(online?'live':'offline');$('geoStatus').textContent=geo?.total===320000?fmt(geo.total)+' '+t('geo')+' · GeoNames CC BY 4.0':'';
  renderListings();renderMine();renderThreads();if(currentThread)renderThread(currentThread);showUser();
@@ -31,8 +32,8 @@ function listingCard(l,own=false){
 }
 function renderListings(){const a=$('listings');if(!online){a.replaceChildren(tag('div',t('offline'),'empty'));$('listingCount').textContent='';$('more').hidden=true;return}a.replaceChildren(...(list.length?list.map(l=>listingCard(l)): [tag('div',t('empty'),'empty')]));$('listingCount').textContent=fmt(list.length)+' · '+t('browse');$('more').hidden=!more}
 async function refreshListings(next=false){if(!online)return;try{let params=new URLSearchParams(new FormData($('filters')));if(!params.get('from')&&!params.get('to')){params.delete('from');params.delete('to')}if(!next){offset=0;list=[]}params.set('offset',String(offset));let d=await api('/listings?'+params);list=next?[...list,...d.listings]:d.listings;offset=list.length;more=d.more;renderListings()}catch{ $('listings').replaceChildren(tag('div',t('error'),'empty')) }}
-function renderMine(){let e=$('myListings');if(!me){e.replaceChildren();return}e.replaceChildren(...(mine.length?mine.map(l=>listingCard(l,true)):[tag('p',t('empty'))]))}
-function renderThreads(){let e=$('threads');if(!me){e.replaceChildren();return}e.replaceChildren(...(threads.length?threads.map(x=>{let item=tag('div',undefined,'entry');item.append(tag('strong',x.title+' · '+x.other),tag('p',x.from_date+' → '+x.to_date+' · '+t(x.state)),btn(t('inbox'),()=>openThread(x.id)));return item}):[tag('p',tr(lang,'empty'))]))}
+function renderMine(){let e=$('myListings');if(!me){e.replaceChildren();return}e.replaceChildren(...(mine.length?mine.map(l=>listingCard(l,true)):[tag('p',bt('empty'))]))}
+function renderThreads(){let e=$('threads');if(!me){e.replaceChildren();return}e.replaceChildren(...(threads.length?threads.map(x=>{let item=tag('div',undefined,'entry');item.append(tag('strong',x.title+' · '+x.other),tag('p',x.from_date+' → '+x.to_date+' · '+t(x.state)),btn(t('inbox'),()=>openThread(x.id)));return item}):[tag('p',bt('empty'))]))}
 function renderThread(data){if(!me)return;const {thread,messages}=data;$('threadBox').hidden=false;$('threadTitle').textContent=t('inbox')+' · '+t(thread.state);$('threadMessages').replaceChildren(...messages.map(x=>{const box=tag('div',undefined,'entry '+(x.sender===me.id?'message-mine':'message-other'));box.append(tag('strong',x.name),tag('p',x.body));return box}));$('threadActions').replaceChildren();if(thread.state==='requested'&&thread.owner===me.id){$('threadActions').append(btn(t('accept'),()=>threadAction('accept'),'btn primary'),btn(t('decline'),()=>threadAction('decline')))}if(['requested','accepted'].includes(thread.state))$('threadActions').append(btn(t('close'),()=>threadAction('close')));$('reply').hidden=['closed','declined'].includes(thread.state)}
 async function openThread(id){try{currentThread=await api('/threads/'+id);renderThread(currentThread)}catch{alert(t('error'))}}
 async function threadAction(action){try{await api('/threads/'+currentThread.thread.id,'POST',{action});await openThread(currentThread.thread.id);await refreshAccount()}catch{alert(t('error'))}}

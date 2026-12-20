@@ -1,4 +1,10 @@
-# ivyord HomeSwap v1.0
+# ivyord HomeSwap v1.1 — community pilot
+
+[Live marketplace](https://ivyord.com/homeswap/) · [Offline planner](https://ivyord.com/homeswap/index.html) · [Community implementation and moderation guide](V1.1.md)
+
+This release adds real public member listings, access-key registration, separate sessions, photos, search by dates/capacity, exchange requests, inbox, reports and deletion. It is a limited free pilot, not a verified housing or booking service. The GeoNames data is a geographic catalog of 320,000 actual populated places (248 country/territory codes, including 346 places in Bulgaria), separately attributed under CC BY 4.0. No user database or credentials are included in GitHub. See V1.1.md for deployment and limitations.
+
+## Original v1.0 offline planner
 
 **Swap your home. Explore the world.** Open-source, multilingual prototype for temporary reciprocal home exchange: Bulgaria and the world.
 
