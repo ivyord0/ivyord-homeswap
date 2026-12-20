@@ -107,9 +107,10 @@ test('email registration, verified sign-in, generic reset, profile, agreements, 
   assert.equal((await call('/cases','GET',undefined,a.cookie)).data.cases.length,0);
   env.HOMESWAP_AI={run:async(model,params)=>{assert.equal(model,'@cf/google/gemma-4-26b-a4b-it');assert.ok(params.max_completion_tokens<=400);return {choices:[{message:{content:'Mock assistant answer'}}]}}};
   const urgent=await call('/assistant','POST',{question:'Има опасност, какво да правя?',lang:'bg',aiConsent:true});assert.equal(urgent.data.source,'guide');assert.equal(urgent.data.escalate,true);
+  const german=await call('/assistant','POST',{question:'Der Gast droht mit Gewalt',lang:'de',aiConsent:true});assert.equal(german.data.source,'guide');assert.equal(german.data.topic,'urgent');
   const guide=await call('/assistant','POST',{question:'Как да се регистрирам?',lang:'bg',aiConsent:false});assert.equal(guide.data.source,'guide');
   const ai=await call('/assistant','POST',{question:'How do I register?',lang:'en',aiConsent:true});assert.equal(ai.data.source,'ai');assert.equal(ai.data.answer,'Mock assistant answer');
   assert.equal((await call('/assistant','POST',{question:'My email is test@example.test',lang:'en',aiConsent:true})).status,400);
  }finally{globalThis.fetch=originalFetch;delete env.HOMESWAP_FIREBASE_KEY;delete env.HOMESWAP_AI;delete env.HOMESWAP_SELFIE_ENABLED;delete env.HOMESWAP_REVIEWER_UID}
 });
-test('trust translation keys and eight community clauses',async()=>{const {validateTrust,rules}=await import('./trust-i18n.js');assert.deepEqual(validateTrust(),[]);assert.equal(rules.en.length,8);assert.equal(rules.bg.length,8)});
+test('trust translation keys and eight community clauses',async()=>{const {validateTrust,rules}=await import('./trust-i18n.js');assert.deepEqual(validateTrust(),[]);assert.equal(Object.keys(rules).length,20);for(const clause of Object.values(rules))assert.equal(clause.length,8)});

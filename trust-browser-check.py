@@ -34,10 +34,17 @@ with sync_playwright() as p:
  page.locator('#emailAuth').wait_for()
  assert page.locator('#emailRegister input[name=password]').get_attribute('type')=='password'
  assert page.locator('#marketLanguage option').count()==20
+ assert page.locator('#legacyAuth').count()==0
+ assert page.locator('.home-hero-photo img').evaluate('image => image.complete && image.naturalWidth>0')
+ page.select_option('#marketLanguage','de')
+ assert page.locator('#emailLogin [data-v=password]').inner_text()=='Passwort'
+ assert page.locator('#ruleList li').count()==8
  for width in [320,360,375,390,414,768,820,1024,1440]:
   page.set_viewport_size({'width':width,'height':900})
   for lang in ['en','bg','de','fr','es','it','pt','nl','pl','ro','el','tr','uk','ru','ar','zh','ja','ko','hi','id']:
    page.select_option('#marketLanguage',lang)
+   assert page.locator('#ruleList li').count()==8
+   assert page.locator('#legacyAuth').count()==0
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(width,lang)
  page.select_option('#marketLanguage','bg')
  page.locator('#emailAuth details summary').click();page.fill('#forgotForm [name=email]','test@example.test');page.locator('#forgotForm button').click();page.wait_for_function("document.querySelector('#forgotForm .status').textContent.includes('Ако адресът')")

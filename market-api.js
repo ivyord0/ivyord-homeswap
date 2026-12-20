@@ -84,7 +84,15 @@ function supportFallback(topic,lang){
  general:bg?'Мога да обясня регистрацията, обявите, размяната, сигурността и подаването на сигнал. За конкретен спор подайте поверителен случай, без данни от документи или пароли.':'I can explain accounts, listings, exchanges, safety and reporting. For a specific dispute, submit a private case without ID documents or passwords.'
  };return list[topic]||list.general;
 }
-function classifySupport(q){const s=q.toLowerCase();if(/immediate danger|violence|threat|attack|fire|emergency|опасност|насили|пожар|заплаха|нападен/.test(s))return 'urgent';if(/damage|theft|stolen|refus|overstay|locked|steal|щет|краж|открад|повред|не напус|счуп|измам/.test(s))return 'dispute';if(/password|email|register|login|парол|имейл|регист|вход/.test(s))return 'account';if(/selfie|verif|identity|селфи|вериф|самолич|доверие/.test(s))return 'trust';if(/photo|listing|обяв|снимк/.test(s))return 'listing';return 'general'}
+// Safety-critical topics use a deterministic guide, including multilingual keywords.
+function classifySupport(q){const s=q.toLowerCase();
+ if(/immediate danger|violence|threat|attack|fire|emergency|опасност|насили|пожар|заплаха|нападен|notfall|gefahr|gewalt|bedroh|brand|danger|violence|urgence|menace|peligro|emergencia|violencia|amenaza|pericolo|emergenza|violenza|minaccia|perigo|emergência|violência|ameaça|gevaar|noodgeval|geweld|bedreig|zagroże|przemoc|groź|niebezpiecz|pericol|urgență|violen|ameninț|κίνδυνο|έκτακτη|βία|απειλ|tehlike|acil|şiddet|tehdit|небезпек|насиль|загроз|пожеж|опасност|насили|угроз|пожар|خطر|طوارئ|عنف|تهديد|危险|紧急|暴力|威胁|火灾|危険|緊急|暴力|脅迫|火事|위험|긴급|폭력|위협|화재|खतरा|आपात|हिंसा|धमकी|आग|bahaya|darurat|kekerasan|ancaman|kebakaran/.test(s))return 'urgent';
+ if(/damage|theft|stolen|refus|overstay|locked|steal|fraud|щет|краж|открад|повред|не напус|счуп|измам|schaden|diebstahl|gestohlen|nicht auszieh|betrug|dégât|volé|vol\b|refuse|dommage|arnaque|daño|robo|robado|no sale|fraude|danno|furto|rubat|non lascia|dano|furto|roubo|não sai|schade|diefstal|gestolen|niet vertrekt|szkod|kradzież|oszust|nie opuszcza|daun|furt|fraud|nu pleacă|ζημι|κλοπή|απάτη|δεν φεύγει|hasar|hırsız|dolandır|çıkmıyor|пошкод|крадіж|шахрай|не виї|ущерб|краж|мошенн|не выез|ضرر|سرقة|احتيال|لا يغادر|损坏|盗窃|偷|欺诈|不退房|損害|盗難|詐欺|退去しない|손상|절도|도난|사기|퇴실|क्षति|चोरी|धोखाधड़ी|नहीं निकल|kerusakan|pencurian|dicuri|penipuan|tidak keluar/.test(s))return 'dispute';
+ if(/password|email|register|login|парол|имейл|регист|вход|passwort|anmeld|registr|mot de passe|connexion|correo|contraseña|iniciar sesión|senha|wachtwoord|hasło|parolă|κωδικό|parola|şifre|парол|почт|пошт|كلمة المرور|تسجيل|邮箱|密码|登录|注册|パスワード|ログイン|登録|비밀번호|로그인|가입|पासवर्ड|लॉगिन|पंजी|kata sandi|masuk|daftar/.test(s))return 'account';
+ if(/selfie|selfi|verif|identity|селфи|вериф|самолич|доверие|identit|identidad|tożsamo|ταυτότη|kimlik|الهوية|سيلفي|自拍|身份|自撮り|本人|셀피|신원|सेल्फ़ी|पहचान|swafoto/.test(s))return 'trust';
+ if(/photo|listing|обяв|снимк|foto|inserat|annonce|anuncio|annuncio|ogłoszeni|anunț|φωτο|ilan|фото|إعلان|صورة|照片|房源|写真|掲載|사진|매물|फ़ोटो|सूची|iklan/.test(s))return 'listing';
+ return 'general'}
+
 
 export async function homeswapApi(req,env){
  try{
@@ -93,7 +101,7 @@ export async function homeswapApi(req,env){
  if(u.hostname!=='ivyord.com'&&u.hostname!=='www.ivyord.com'&&u.hostname!=='localhost')return json({error:'not_found'},404);
  if(!['GET','POST','PATCH','DELETE'].includes(m))fail(405,'method');
  if(m!=='GET'&&(req.headers.get('Origin')!==u.origin||req.headers.get('Sec-Fetch-Site')==='cross-site'))fail(403,'origin');
- if(p==='/health'&&m==='GET'){await one(db,'SELECT id FROM hs_users LIMIT 1');return json({ok:true,version:'1.3.0',pilotCap:HS_MAX_ACCOUNTS,emailReady:!!env.HOMESWAP_FIREBASE_KEY,aiReady:!!env.HOMESWAP_AI,selfieReady:selfieEnabled(env)})}
+ if(p==='/health'&&m==='GET'){await one(db,'SELECT id FROM hs_users LIMIT 1');return json({ok:true,version:'1.3.1',pilotCap:HS_MAX_ACCOUNTS,emailReady:!!env.HOMESWAP_FIREBASE_KEY,aiReady:!!env.HOMESWAP_AI,selfieReady:selfieEnabled(env)})}
  if(p==='/email-register'&&m==='POST'){
   if(!env.HOMESWAP_FIREBASE_KEY)fail(503,'email_setup');await limit(db,'email-register:'+ip(req),5,86400);
   const b=await body(req),email=hsEmail(b.email),password=hsPassword(b.password,12),name=publicText(b.name,50,2);if(b.adult!==true||b.accept!==true)fail(400,'permission');
