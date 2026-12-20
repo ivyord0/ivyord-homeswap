@@ -22,7 +22,7 @@ with sync_playwright() as p:
         for lang in ['en','bg','de','ar','zh','hi']:
             page.select_option('#language',lang)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(width,lang)
-    for lang in ['en','bg','de','fr','es','it','pt','nl','pl','ro','el','tr','uk','ru','ar','zh','ja','ko','hi','sv']:
+    for lang in ['en','bg','de','fr','es','it','pt','nl','pl','ro','el','tr','uk','ru','ar','zh','ja','ko','hi','id']:
         page.select_option('#language',lang)
         assert page.locator('h1').inner_text().strip()
         assert page.evaluate('document.documentElement.lang')==lang

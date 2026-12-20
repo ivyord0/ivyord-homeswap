@@ -6,7 +6,7 @@
 
 ## Available in this release
 - Precisely 1,250 international destination records: 248 non-Bulgarian ISO 3166-1 countries/territories and 1,002 ISO 3166-2 administrative subdivisions. Bulgaria is additional: the country and 28 subdivisions. The directory is geographic data, **not** real home inventory or a list of independent states.
-- Bulgarian, English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Romanian, Greek, Turkish, Ukrainian, Russian, Arabic (RTL), Chinese, Japanese, Korean, Hindi and Swedish. Country names use browser Intl.DisplayNames; subdivision names retain source spelling. Translations are initial translations, not independently reviewed.
+- Bulgarian, English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Romanian, Greek, Turkish, Ukrainian, Russian, Arabic (RTL), Chinese, Japanese, Korean, Hindi and Indonesian. Country names use browser Intl.DisplayNames; subdivision names retain source spelling. Translations are initial translations, not independently reviewed.
 - Search, country/region filters, favorites, pagination, country reference-point map, external OpenStreetMap lookup, 12 plainly labeled fictional examples, guest capacity filter.
 - Create a private browser-local home/profile draft with date range and wanted country. Check reciprocal sample matches by country and capacity; prepare message drafts, record demo feedback, export and clear local data. No authentication, sending, booking, public listing, real reviews or verification.
 - Responsive layout, keyboard access, system/light/dark appearance, local storage and installable service worker. Offline mode is available after successful loading and worker installation. External links need a connection.
@@ -37,4 +37,4 @@ Code and original UI are MIT (LICENSE). The geographic catalog retains its separ
 4. Monetization: optional disclosed links to verified existing ivyord travel partners (eSIM, flights, transfers, car rental, activities); optional premium features and grants/sponsorships only following approval and terms review. No commission or sponsorship is promised. No card, fee, charge or payment in this prototype.
 
 ## Website integration
-The app links back to ivyord.com and Open Travel. The separate `integration.md` provides the exact website link/menu integration without touching existing services. Publish the link only once the demo works.
+The app links back to ivyord.com and Open Travel and accepts a ?lang= locale query. The separate `integration.md` provides the exact website link/menu integration without touching existing services. Publish the link only once the demo works.

@@ -3,7 +3,7 @@ import {PAGE_SIZE,byCode,filtered,validDates,validDraft,matches,project} from '.
 const $=id=>document.getElementById(id);
 const readStore=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('ivyord.homeswap.v1.'+key))??fallback}catch{return fallback}};
 const saveStore=(key,value)=>{try{localStorage.setItem('ivyord.homeswap.v1.'+key,JSON.stringify(value));return true}catch{return false}};
-let lang=readStore('lang',navigator.language?.split('-')[0]||'en');if(!languages[lang])lang='en';
+let lang=new URLSearchParams(location.search).get('lang')||readStore('lang',navigator.language?.split('-')[0]||'en');if(!languages[lang])lang='en';
 let state=readStore('data',{favorite:[],draft:null,messages:[],rating:null});
 if(!state||!Array.isArray(state.favorite)||!Array.isArray(state.messages))state={favorite:[],draft:null,messages:[],rating:null};
 let page=0, selectedSample=null, mapPoints=[];
