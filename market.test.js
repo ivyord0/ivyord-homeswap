@@ -84,10 +84,10 @@ test('email registration, verified sign-in, generic reset, profile, agreements, 
   const c=await call('/cases','POST',{thread:tid,category:'damage',description:'The sofa was damaged during the exchange.',consent:true},b.cookie);assert.equal(c.status,201);
   assert.equal((await call('/cases','GET',undefined,b.cookie)).data.cases[0].id,c.data.id);
   assert.equal((await call('/cases','GET',undefined,a.cookie)).data.cases.length,0);
-  env.HOMESWAP_AI={run:async()=>({response:'Mock assistant answer'})};
+  env.HOMESWAP_AI={run:async(model,params)=>{assert.equal(model,'@cf/google/gemma-4-26b-a4b-it');assert.ok(params.max_completion_tokens<=400);return {choices:[{message:{content:'Mock assistant answer'}}]}}};
   const urgent=await call('/assistant','POST',{question:'Има опасност, какво да правя?',lang:'bg',aiConsent:true});assert.equal(urgent.data.source,'guide');assert.equal(urgent.data.escalate,true);
   const guide=await call('/assistant','POST',{question:'Как да се регистрирам?',lang:'bg',aiConsent:false});assert.equal(guide.data.source,'guide');
-  const ai=await call('/assistant','POST',{question:'How do I register?',lang:'en',aiConsent:true});assert.equal(ai.data.source,'ai');
+  const ai=await call('/assistant','POST',{question:'How do I register?',lang:'en',aiConsent:true});assert.equal(ai.data.source,'ai');assert.equal(ai.data.answer,'Mock assistant answer');
   assert.equal((await call('/assistant','POST',{question:'My email is test@example.test',lang:'en',aiConsent:true})).status,400);
  }finally{globalThis.fetch=originalFetch;delete env.HOMESWAP_FIREBASE_KEY;delete env.HOMESWAP_AI}
 });
