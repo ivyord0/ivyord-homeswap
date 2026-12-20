@@ -1,5 +1,5 @@
-import {languages,translations} from './i18n.js';
-import {PAGE_SIZE,byCode,filtered,validDates,validDraft,matches,project,bgRegionName} from './core.js';
+import {languages,translations} from './i18n.js?v=1.0.0-r4';
+import {PAGE_SIZE,byCode,filtered,validDates,validDraft,matches,project,bgRegionName} from './core.js?v=1.0.0-r4';
 const $=id=>document.getElementById(id);
 const readStore=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('ivyord.homeswap.v1.'+key))??fallback}catch{return fallback}};
 const saveStore=(key,value)=>{try{localStorage.setItem('ivyord.homeswap.v1.'+key,JSON.stringify(value));return true}catch{return false}};

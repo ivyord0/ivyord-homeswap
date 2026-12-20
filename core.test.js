@@ -14,3 +14,5 @@ const draft={alias:'Demo',country:'BG',region:'BG-03',wanted:'DE',from:'2027-01-
 test('draft validation',()=>{assert(validDraft(draft,lookup));for(const change of [{alias:''},{guests:13},{consent:false},{country:'ZZ'},{region:'DE-BE'},{wanted:'ZZ'}])assert(!validDraft({...draft,...change},lookup));});
 test('reciprocal capacity matching',()=>assert.deepEqual(matches(draft,[{country:'DE',wants:'BG',capacity:2},{country:'DE',wants:'FR',capacity:3},{country:'DE',wants:'BG',capacity:1}]),[{country:'DE',wants:'BG',capacity:2}]));
 test('map projection',()=>assert.deepEqual(project(0,0),[500,240]));
+
+test('service worker caches exact versioned app module URLs',()=>{const html=readFileSync(new URL('./index.html',import.meta.url),'utf8'),js=readFileSync(new URL('./app.js',import.meta.url),'utf8'),sw=readFileSync(new URL('./sw.js',import.meta.url),'utf8');const entry=html.match(/<script type="module" src="([^"]+)"/)[1];assert(sw.includes("'./"+entry+"'"));for(const m of js.matchAll(/from '(\.\/[^']+)'/g))assert(sw.includes("'"+m[1]+"'"));});
