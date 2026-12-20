@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {homeswapApi} from './market-api.js';
+import {homeswapApi,purgeExpiredSelfies} from './market-api.js';
 const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON;'+readFileSync('schema.sql','utf8'));
 class D1 {prepare(sql){let args=[];const s=db.prepare(sql);return {bind(...v){args=v;return this},first(){return Promise.resolve(s.get(...args)||null)},all(){return Promise.resolve({results:s.all(...args)})},run(){return Promise.resolve({meta:s.run(...args)})}}}async batch(list){db.exec('BEGIN');try{const results=[];for(const s of list)results.push(await s.run());db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}}
 const env={HOMESWAP_DB:new D1()};
@@ -66,9 +66,30 @@ test('email registration, verified sign-in, generic reset, profile, agreements, 
   assert.equal((await call('/register','POST',{handle:'new_legacy',name:'Legacy',adult:true,accept:true})).status,403);
   assert.equal((await call('/profile','PATCH',{name:'Updated Owner'},a.cookie)).status,200);
   assert.equal((await call('/profile','GET',undefined,a.cookie)).data.name,'Updated Owner');
-  assert.equal((await call('/verification-request','POST',{consent:true,selfie:'not allowed'},a.cookie)).status,400);
-  const verify=await call('/verification-request','POST',{consent:true},a.cookie);assert.equal(verify.data.selfieReady,false);
-  assert.equal((await call('/profile','GET',undefined,a.cookie)).data.verification,'requested');
+  assert.equal((await call('/selfie/challenge','POST',{consent:true},a.cookie)).status,403);
+  assert.equal((await call('/profile','GET',undefined,a.cookie)).data.verification,'not_requested');
+  env.HOMESWAP_SELFIE_ENABLED='true';env.HOMESWAP_REVIEWER_UID=users.get(bEmail).localId;
+  assert.equal((await call('/review/selfies','GET',undefined,a.cookie)).status,403);
+  assert.equal((await call('/review/selfies','GET',undefined,b.cookie)).data.reviews.length,0);
+  assert.equal((await call('/selfie/challenge','POST',{consent:false},a.cookie)).status,400);
+  const challenge=await call('/selfie/challenge','POST',{consent:true},a.cookie);assert.equal(challenge.status,201);
+  const aid=a.data.user.id;
+  const jpeg=readFileSync('test-photo.jpg').toString('base64');
+  assert.equal((await call('/selfie/submit','POST',{consent:true,photo:jpeg,code:'WRONG'},a.cookie)).status,409);
+  assert.equal((await call('/selfie/submit','POST',{consent:true,photo:jpeg,code:challenge.data.code},a.cookie)).status,201);
+  assert.equal((await call('/selfie/submit','POST',{consent:true,photo:jpeg,code:challenge.data.code},a.cookie)).status,409);
+  assert.equal((await call('/review/selfies','GET',undefined,b.cookie)).data.reviews.length,1);
+  assert.equal((await call('/profile','GET',undefined,a.cookie)).data.verification,'pending');
+  assert.equal((await call('/profile','GET',undefined,a.cookie)).data.challenge,null);
+  const fakeReview=await call('/review/selfie/'+aid,'POST',{decision:'checked',confirm:true},a.cookie);assert.equal(fakeReview.status,403);
+  const response=await homeswapApi(new Request('https://ivyord.com/homeswap/api/review/selfie/'+aid,{headers:{Cookie:b.cookie}}),env);assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'private, no-store');assert.deepEqual(Buffer.from(await response.arrayBuffer()),Buffer.from(jpeg,'base64'));
+  assert.equal((await call('/review/selfie/'+aid,'POST',{decision:'checked',confirm:true},b.cookie)).status,200);
+  assert.equal((await call('/profile','GET',undefined,a.cookie)).data.verification,'checked');
+  assert.equal(db.prepare('SELECT jpeg FROM hs_selfie_reviews WHERE uid=?').get(aid).jpeg,null);
+  assert.equal((await call('/selfie/withdraw','DELETE',{},a.cookie)).status,200);
+  const second=await call('/selfie/challenge','POST',{consent:true},a.cookie);assert.equal(second.status,201);
+  db.prepare('UPDATE hs_selfie_reviews SET expires=0 WHERE uid=?').run(aid);await purgeExpiredSelfies(env);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hs_selfie_reviews WHERE uid=?').get(aid).n,0);
   const ad=await call('/listings','POST',sample,a.cookie);assert.equal(ad.status,201);
   const th=await call('/threads','POST',{listing:ad.data.id,from:'2028-04-01',to:'2028-04-08',message:'Request to exchange'},b.cookie);assert.equal(th.status,201);const tid=th.data.id;
   assert.equal((await call('/threads/'+tid,'POST',{action:'accept'},a.cookie)).status,200);
@@ -89,6 +110,6 @@ test('email registration, verified sign-in, generic reset, profile, agreements, 
   const guide=await call('/assistant','POST',{question:'Как да се регистрирам?',lang:'bg',aiConsent:false});assert.equal(guide.data.source,'guide');
   const ai=await call('/assistant','POST',{question:'How do I register?',lang:'en',aiConsent:true});assert.equal(ai.data.source,'ai');assert.equal(ai.data.answer,'Mock assistant answer');
   assert.equal((await call('/assistant','POST',{question:'My email is test@example.test',lang:'en',aiConsent:true})).status,400);
- }finally{globalThis.fetch=originalFetch;delete env.HOMESWAP_FIREBASE_KEY;delete env.HOMESWAP_AI}
+ }finally{globalThis.fetch=originalFetch;delete env.HOMESWAP_FIREBASE_KEY;delete env.HOMESWAP_AI;delete env.HOMESWAP_SELFIE_ENABLED;delete env.HOMESWAP_REVIEWER_UID}
 });
 test('trust translation keys and eight community clauses',async()=>{const {validateTrust,rules}=await import('./trust-i18n.js');assert.deepEqual(validateTrust(),[]);assert.equal(rules.en.length,8);assert.equal(rules.bg.length,8)});
