@@ -19,3 +19,5 @@ jobs:
       - run: pip install playwright
       - run: playwright install --with-deps chromium
       - run: python browser-check.py
+
+      - run: python trust-browser-check.py
